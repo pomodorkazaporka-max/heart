@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heart Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0d0b14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    tg?.ready();
+    tg?.expand();
+
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    const totalPoints = 260;
+    let progress = 0;
+    let t = 0;
+
+    function heartPoint(angle, scale) {
+      const x = 16 * Math.pow(Math.sin(angle), 3);
+      const y = -(
+        13 * Math.cos(angle) -
+        5 * Math.cos(2 * angle) -
+        2 * Math.cos(3 * angle) -
+        Math.cos(4 * angle)
+      );
+      return { x: x * scale, y: y * scale };
+    }
+
+    function draw() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      const pulse = 1 + 0.06 * Math.sin(t * 3);
+      const baseScale = Math.min(w, h) / 42 * pulse;
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+
+      // Рисуем контур по мере прогресса
+      const count = Math.min(totalPoints, Math.floor(progress));
+      if (count > 1) {
+        ctx.beginPath();
+        for (let i = 0; i <= count; i++) {
+          const angle = (i / totalPoints) * Math.PI * 2;
+          const p = heartPoint(angle, baseScale);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = "#ff2e63";
+        ctx.lineWidth = 4;
+        ctx.shadowColor = "#ff2e63";
+        ctx.shadowBlur = 24;
+        ctx.stroke();
+      }
+
+      // Лёгкая заливка после завершения отрисовки
+      if (progress >= totalPoints) {
+        ctx.beginPath();
+        for (let i = 0; i <= totalPoints; i++) {
+          const angle = (i / totalPoints) * Math.PI * 2;
+          const p = heartPoint(angle, baseScale);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        const alpha = 0.16 + 0.08 * Math.sin(t * 3);
+        ctx.fillStyle = `rgba(255, 46, 99, ${alpha})`;
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      if (progress < totalPoints) progress += 3.2;
+      t += 0.03;
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+  </script>
+</body>
+</html>
